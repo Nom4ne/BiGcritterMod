@@ -5,6 +5,8 @@ import dev.rok.crittermod.client.BazaarPrices;
 import dev.rok.crittermod.client.BeeSpots;
 import dev.rok.crittermod.client.ChatQueue;
 import dev.rok.crittermod.client.CritterCommand;
+import dev.rok.crittermod.client.CullingToggle;
+import dev.rok.crittermod.client.PartySizeWatch;
 import dev.rok.crittermod.client.CritterHud;
 import dev.rok.crittermod.client.ConfigManager;
 import dev.rok.crittermod.client.CritterEntities;
@@ -57,12 +59,27 @@ public class CritterMod implements ClientModInitializer {
 	public static final String MOD_ID = "crittermod";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
+	/** Whether the player has asked for this shard message to be kept out of chat. */
+	private static boolean hidden(String message) {
+		if (!ConfigManager.get().alerts.hideShardMessages) return false;
+		String line = ChatParser.clean(message);
+		// Sparkling catches stay: they are rare and worth seeing.
+		return (line.startsWith("CAPTURE! ") || line.startsWith("LOOT SHARE! ")
+				|| line.startsWith("You received "))
+			&& line.contains(" Shard") && !line.contains("SPARKLING") && !line.contains("\n");
+	}
+
 	@Override
 	public void onInitializeClient() {
 		// Hypixel sends catch messages as system chat, which is what GAME covers.
 		// This fires upstream of chat-compacting mods, so the duplicate counters
 		// they append never reach the parser.
-		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) ->
+			overlay || !hidden(message.getString()));
+
+		// A hidden line never reaches GAME, so the same reader also takes the ones
+		// hidden here, or the tracker would stop counting catches.
+		ClientReceiveMessageEvents.Game reader = (message, overlay) -> {
 			if (overlay) return;
 			// Hypixel sends banners such as the "entered Critter Safari!" notice as a
 			// single multi-line component, so each line has to be handled separately
@@ -89,11 +106,17 @@ public class CritterMod implements ClientModInitializer {
 				HotspotWatch.onChatMessage(line);
 				HideonwallSpots.onChatMessage(line);
 			}
+		};
+		ClientReceiveMessageEvents.GAME.register(reader);
+		ClientReceiveMessageEvents.GAME_CANCELED.register((message, overlay) -> {
+			if (hidden(message.getString())) reader.onReceiveGameMessage(message, overlay);
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			// First, and only here: everything below asks it where the player is.
 			SafariLocation.tick();
+			CullingToggle.tick();
+			PartySizeWatch.tick();
 			// One sweep of the world's critters, for everything below that wants them.
 			CritterEntities.tick();
 			SessionManager.tick();

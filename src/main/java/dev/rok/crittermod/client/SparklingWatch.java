@@ -40,7 +40,7 @@ public final class SparklingWatch {
 			// Only one whose tag is actually being drawn. Checked before the announced set
 			// is touched, so one that is merely loaded out of view is passed over rather
 			// than marked as done and then never called when you turn to face it.
-			if (!sighting.onScreen()) continue;
+			if (!ConfigManager.get().alerts.sparklingAnyDistance && !sighting.onScreen()) continue;
 			// Keyed on the label rather than the mob: the label is what named it, and it
 			// is the entity that survives the pairing being ambiguous.
 			if (!announced.add(sighting.label().getUUID())) continue;

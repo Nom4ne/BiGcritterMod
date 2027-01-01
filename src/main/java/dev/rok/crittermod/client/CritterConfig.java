@@ -659,6 +659,34 @@ public class CritterConfig extends Config {
 		public boolean sparklingAlert = true;
 
 		@ConfigOption(
+			name = "Sparkling at any distance",
+			desc = "Call any sparkling the game has loaded, even off screen or behind walls.")
+		@ConfigEditorBoolean
+		@Expose
+		public boolean sparklingAnyDistance = true;
+
+		@ConfigOption(
+			name = "No entity culling in Safari",
+			desc = "Switch Entity Culling off inside the Safari and back on after.")
+		@ConfigEditorBoolean
+		@Expose
+		public boolean safariNoCulling = true;
+
+		@ConfigOption(
+			name = "Few players warning",
+			desc = "Warn when you join a Safari with fewer than 3 players.")
+		@ConfigEditorBoolean
+		@Expose
+		public boolean fewPlayersAlert = true;
+
+		@ConfigOption(
+			name = "Hide shard messages",
+			desc = "Keep shard catch and loot share lines out of chat. They are still counted.")
+		@ConfigEditorBoolean
+		@Expose
+		public boolean hideShardMessages = false;
+
+		@ConfigOption(
 			name = "Every bird at the Birdfeeder",
 			desc = "Call the Bluebird and the Parakeet too, not just the Macaw.\n" +
 				"§7Off by default: those two come often enough to be wallpaper, where the\n" +
