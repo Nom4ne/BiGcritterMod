@@ -30,6 +30,9 @@ public final class FullScreenAlert implements HudElement {
 	/** A Macaw, in its own rarity's orange so the two calls are not the same flash. */
 	public static final int MACAW = 0xFFAA00;
 
+	/** Too few players. */
+	public static final int FEW_PLAYERS = 0xFF5555;
+
 	private static final int WHITE = 0xFFFFFF;
 
 	private static String headline;
@@ -55,6 +58,8 @@ public final class FullScreenAlert implements HudElement {
 	}
 
 	public static void clear() {
+		// A new run opening must not wipe the warning shown on arrival.
+		if (tint == FEW_PLAYERS) return;
 		headline = null;
 	}
 

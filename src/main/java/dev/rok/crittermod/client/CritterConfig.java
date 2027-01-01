@@ -687,6 +687,20 @@ public class CritterConfig extends Config {
 		public boolean hideShardMessages = false;
 
 		@ConfigOption(
+			name = "Shulker outline through walls",
+			desc = "Box every loaded shulker in the Safari, visible through walls.")
+		@ConfigEditorBoolean
+		@Expose
+		public boolean shulkerEsp = true;
+
+		@ConfigOption(
+			name = "Hideyho finder",
+			desc = "Alert and box a loaded Hideyho, visible through walls.")
+		@ConfigEditorBoolean
+		@Expose
+		public boolean hideyhoFinder = true;
+
+		@ConfigOption(
 			name = "Every bird at the Birdfeeder",
 			desc = "Call the Bluebird and the Parakeet too, not just the Macaw.\n" +
 				"§7Off by default: those two come often enough to be wallpaper, where the\n" +

@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -87,6 +88,9 @@ public final class WaypointRenderer {
 		if (client.player == null || client.gui.hud.isHidden()) return;
 		if (!ConfigManager.get().display.showsHere()) return;
 
+		shulkers(context, client);
+		hideyho(context, client);
+
 		List<Markers.Marker> markers = Markers.collect();
 		if (markers.isEmpty()) return;
 
@@ -114,6 +118,57 @@ public final class WaypointRenderer {
 			// Only a waypoint is named: a highlight sits on something you can already
 			// see, so a label over it is just something else to read.
 			if (waypoint) label(poses, collector, marker, camera);
+		}
+	}
+
+	/** A through-wall box round every loaded shulker in the Safari. */
+	private static void shulkers(LevelRenderContext context, Minecraft client) {
+		if (!ConfigManager.get().alerts.shulkerEsp || client.level == null
+				|| !SafariLocation.inSafari()) return;
+
+		Vec3 camera = client.gameRenderer.mainCamera().position();
+		PoseStack poses = context.poseStack();
+		for (var entity : client.level.entitiesForRendering()) {
+			if (entity.getType() != EntityTypes.SHULKER) continue;
+			AABB box = entity.getBoundingBox();
+			poses.pushPose();
+			poses.translate(box.minX - camera.x, box.minY - camera.y, box.minZ - camera.z);
+			context.submitNodeCollector().submitCustomGeometry(poses, LINES,
+				(pose, buffer) -> box(pose, buffer, (float) box.getXsize(), (float) box.getYsize(),
+					(float) box.getZsize(), 0xFFFF55FF));
+			poses.popPose();
+		}
+	}
+
+	/** Hideyhos already called out, so each one alerts once. */
+	private static final java.util.Set<java.util.UUID> foundHideyhos = new java.util.HashSet<>();
+
+	/** A through-wall box on any loaded Hideyho, and a call the first time it is seen. */
+	private static void hideyho(LevelRenderContext context, Minecraft client) {
+		if (!ConfigManager.get().alerts.hideyhoFinder || !SafariLocation.inSafari()) return;
+
+		Vec3 camera = client.gameRenderer.mainCamera().position();
+		PoseStack poses = context.poseStack();
+		for (CritterEntities.Sighting sighting : CritterEntities.all()) {
+			if (!sighting.critter().name().equals("Hideyho") || sighting.label().isRemoved()) continue;
+			// The label, not body(): a Hideyho is a player, which pairing skips. A small
+			// label box (armour stand marker) is stretched down to be visible.
+			AABB box = sighting.label().getBoundingBox();
+			if (box.getYsize() < 1.0) box = box.inflate(0.3, 0, 0.3).expandTowards(0, -1.8, 0);
+			AABB drawn = box;
+
+			if (foundHideyhos.add(sighting.label().getUUID())) {
+				var pos = sighting.label().blockPosition();
+				FullScreenAlert.show("HIDEYHO!", "Found",
+					pos.getX() + " " + pos.getY() + " " + pos.getZ(), 0x55FFFF);
+			}
+
+			poses.pushPose();
+			poses.translate(drawn.minX - camera.x, drawn.minY - camera.y, drawn.minZ - camera.z);
+			context.submitNodeCollector().submitCustomGeometry(poses, LINES,
+				(pose, buffer) -> box(pose, buffer, (float) drawn.getXsize(), (float) drawn.getYsize(),
+					(float) drawn.getZsize(), 0xFF55FFFF));
+			poses.popPose();
 		}
 	}
 
